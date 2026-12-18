@@ -1,1 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ALPINE 3D PRO</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;background:#090d16;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#fff;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:none;justify-content:space-between;pointer-events:none;font-weight:800;font-size:14px;z-index:5}
+.pill{background:rgba(15,23,42,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:8px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.16)}
+.pill b{color:#38bdf8}
+#toast{position:fixed;top:20%;left:50%;transform:translateX(-50%);font-size:22px;font-weight:900;color:#fde047;text-shadow:0 4px 14px rgba(0,0,0,.6);pointer-events:none;opacity:0;transition:opacity .2s;z-index:7}
+.ctrls{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:16px;right:16px;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:6}
+.pad{display:flex;gap:12px;pointer-events:auto}
+.btn{width:68px;height:68px;border-radius:50%;background:rgba(15,23,42,.7);border:2px solid rgba(255,255,255,.28);color:#fff;font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.btn:active{background:#0284c7;transform:scale(.92)}
+#jmp{width:82px;height:82px;border-radius:50%;background:linear-gradient(135deg,#0284c7,#2563eb);border:2px solid #7dd3fc;color:#fff;font-weight:900;font-size:14px;box-shadow:0 8px 24px rgba(2,132,199,.45);pointer-events:auto}
+#jmp:active{transform:scale(.92)}
+#ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(15,23,42,.45),rgba(9,13,22,.9));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px;z-index:20;overflow-y:auto}
+.card{background:#0f172a;padding:22px;border-radius:22px;width:100%;max-width:380px;border:1px solid #334155;box-shadow:0 24px 60px rgba(0,0,0,.7)}
+.tag{display:inline-block;background:rgba(56,189,248,.16);color:#38bdf8;font-size:11px;font-weight:800;letter-spacing:.8px;padding:4px 10px;border-radius:99px;margin-bottom:6px}
+h1{font-size:27px;font-weight:900;margin-bottom:4px}
+.sub{color:#94a3b8;font-size:13px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.box{background:#1e293b;padding:10px;border-radius:12px;border:1px solid #334155}
+.box span{display:block;font-size:10px;color:#94a3b8;text-transform:uppercase;font-weight:700}
+.box strong{font-size:17px}
+.lbl{font-size:11px;text-transform:uppercase;color:#94a3b8;font-weight:700;margin-bottom:5px}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px}
+.seg button{background:#1e293b;color:#cbd5e1;border:1px solid #334155;padding:8px 4px;border-radius:10px;font-size:12px;font-weight:700}
+.seg button.on{background:#0284c7;color:#fff;border-color:#38bdf8}
+.cols{display:flex;gap:10px;margin-bottom:14px}
+.sw{width:28px;height:28px;border-radius:50%;border:2px solid transparent}
+.sw.on{border-color:#fff;transform:scale(1.15)}
+.tip{background:#1e293b;border-radius:12px;padding:10px;font-size:12px;color:#cbd5e1;line-height:1.45;margin-bottom:14px}
+.tip b{color:#38bdf8}
+.go{width:100%;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:none;padding:15px;border-radius:14px;font-size:17px;font-weight:800;box-shadow:0 10px 24px rgba(2,132,199,.45)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="toast">360° SPIN! +250</div>
+<div class="hud" id="hud">
+  <div class="pill">SCORE <b id="sc">0</b> · <b id="ds">0m</b></div>
+  <div class="pill"><b id="cb">1x</b> · <b id="fps">60</b> FPS</div>
+</div>
+<div class="ctrls" id="ctrls">
+  <div class="pad">
+    <div class="btn" id="lB">◀</div>
+    <div class="btn" id="rB">▶</div>
+  </div>
+  <button type="button" id="jmp">JUMP / SPIN</button>
+</div>
+<div id="ui">
+  <div class="card">
+    <div class="tag" id="tag">GITHUB 60FPS EDITION</div>
+    <h1 id="ttl">ALPINE 3D PRO</h1>
+    <p class="sub" id="sub">Carve powder, land 360° spins, and outrun the Yeti.</p>
+    <div class="grid">
+      <div class="box"><span id="s1l">Best Score</span><strong id="s1v">0</strong></div>
+      <div class="box"><span id="s2l">Best Distance</span><strong id="s2v">0m</strong></div>
+    </div>
+    <div class="lbl">Time of Day</div>
+    <div class="seg" id="tSeg">
+      <button type="button" data-t="day" class="on">Alpine Day</button>
+      <button type="button" data-t="sunset">Sunset</button>
+      <button type="button" data-t="night">Night Lamp</button>
+    </div>
+    <div class="lbl">Difficulty</div>
+    <div class="seg" id="dSeg">
+      <button type="button" data-d="0.8">Cruiser</button>
+      <button type="button" data-d="1" class="on">Alpine</button>
+      <button type="button" data-d="1.3">Diamond</button>
+    </div>
+    <div class="lbl">Jacket Color</div>
+    <div class="cols">
+      <div class="sw on" data-c="#ef4444" style="background:#ef4444"></div>
+      <div class="sw" data-c="#0284c7" style="background:#0284c7"></div>
+      <div class="sw" data-c="#10b981" style="background:#10b981"></div>
+      <div class="sw" data-c="#f59e0b" style="background:#f59e0b"></div>
+      <div class="sw" data-c="#a855f7" style="background:#a855f7"></div>
+    </div>
+    <div class="tip">
+      • <b>Steer:</b> Drag anywhere or hold <b>◀ / ▶</b><br>
+      • <b>Tricks:</b> Tap <b>JUMP</b> to launch, tap again mid-air for a <b>360° Spin</b><br>
+      • <b>Yeti:</b> Survive the <b>1,000m</b> Yeti sprint!
+    </div>
+    <button type="button" class="go" id="goBtn">DROP IN</button>
+  </div>
+</div>
+<script>
+const c=document.getElementById("c"),x=c.getContext("2d"),ui=document.getElementById("ui"),hud=document.getElementById("hud"),ct=document.getElementById("ctrls"),toast=document.getElementById("toast");
+const scEl=document.getElementById("sc"),dsEl=document.getElementById("ds"),cbEl=document.getElementById("cb"),fpsEl=document.getElementById("fps");
+const s1l=document.getElementById("s1l"),s1v=document.getElementById("s1v"),s2l=document.getElementById("s2l"),s2v=document.getElementById("s2v");
+
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*DPR;c.height=H*DPR;x.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener("resize",resize);resize();
+
+let bestS=0,bestD=0;
+try{bestS=+localStorage.getItem("ap3_s")||0;bestD=+localStorage.getItem("ap3_d")||0}catch(e){}
+s1v.textContent=bestS;s2v.textContent=bestD+"m";
+
+let diff=1,theme="day",jacket="#ef4444";
+document.querySelectorAll("#dSeg button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#dSeg button").forEach(k=>k.classList.remove("on"));b.classList.add("on");diff=+b.dataset.d});
+document.querySelectorAll("#tSeg button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#tSeg button").forEach(k=>k.classList.remove("on"));b.classList.add("on");theme=b.dataset.t});
+document.querySelectorAll(".sw").forEach(s=>s.onclick=()=>{document.querySelectorAll(".sw").forEach(k=>k.classList.remove("on"));s.classList.add("on");jacket=s.dataset.c});
+
+// Lightweight Web Audio synth for zero-asset sound FX
+let actx=null;
+function beep(freq,dur,type="sine",vol=0.08){
+  try{
+    if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==="suspended")actx.resume();
+    const o=actx.createOscillator(),g=actx.createGain();
+    o.type=type;o.frequency.setValueAtTime(freq,actx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(freq*0.6,actx.currentTime+dur);
+    g.gain.setValueAtTime(vol,actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+dur);
+    o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+dur);
+  }catch(e){}
+}
+
+let toastT=0;
+function showToast(txt){toast.textContent=txt;toast.style.opacity=1;toastT=1.1}
+
+let run=0,px=0,vx=0,py=0,vy=0,spin=0,spinning=0,dist=0,score=0,combo=0,st=0,gt=1.5,yz=120,yon=0;
+let objs=[],gates=[],spray=[],snow=[],hL=0,hR=0,dx=null;
+
+function jumpOrSpin(){
+  if(!run)return;
+  if(py<=0.05){vy=14.5;beep(320,0.18,"triangle",0.1)}
+  else if(!spinning&&py>1.2){spinning=1;spin=0;beep(520,0.22,"sine",0.09)}
+}
+document.getElementById("jmp").onpointerdown=e=>{e.preventDefault();e.stopPropagation();jumpOrSpin()};
+const lB=document.getElementById("lB"),rB=document.getElementById("rB");
+lB.onpointerdown=e=>{e.preventDefault();e.stopPropagation();hL=1};lB.onpointerup=lB.onpointercancel=lB.onpointerleave=()=>hL=0;
+rB.onpointerdown=e=>{e.preventDefault();e.stopPropagation();hR=1};rB.onpointerup=rB.onpointercancel=rB.onpointerleave=()=>hR=0;
+
+c.onpointerdown=e=>{if(run)dx=e.clientX};
+c.onpointermove=e=>{if(run&&dx!==null){vx=Math.max(-22,Math.min(22,vx+((e.clientX-dx)/Math.max(W,320))*78));dx=e.clientX}};
+addEventListener("pointerup",()=>dx=null);addEventListener("pointercancel",()=>dx=null);
+addEventListener("keydown",e=>{if(e.code==="ArrowLeft"||e.code==="KeyA")hL=1;if(e.code==="ArrowRight"||e.code==="KeyD")hR=1;if(e.code==="Space")jumpOrSpin()});
+addEventListener("keyup",e=>{if(e.code==="ArrowLeft"||e.code==="KeyA")hL=0;if(e.code==="ArrowRight"||e.code==="KeyD")hR=0});
+
+document.getElementById("goBtn").onclick=()=>{
+  objs=[];gates=[];spray=[];snow=[];
+  for(let i=0;i<36;i++)snow.push({x:(Math.random()-.5)*42,y:Math.random()*12,z:Math.random()*120});
+  px=0;vx=0;py=0;vy=0;spin=0;spinning=0;dist=0;score=0;combo=0;st=0;gt=1.4;yon=0;yz=120;
+  run=1;ui.style.display="none";hud.style.display="flex";ct.style.display="flex";
+  beep(440,0.15,"sine",0.08);
+};
+
+function endGame(msg){
+  run=0;hud.style.display="none";ct.style.display="none";
+  beep(140,0.35,"sawtooth",0.12);
 
